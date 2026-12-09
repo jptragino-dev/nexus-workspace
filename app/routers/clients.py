@@ -71,6 +71,14 @@ def list_clients(page: PageParams, q: str = "", active: bool | None = None, db: 
     return [client_row(c, today) for c in page.scalars(db, _query(q, active))]
 
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _cell(value: str) -> str:
+    """Neutraliza injeção de fórmula: o Excel executaria um texto como '=HYPERLINK(...)'."""
+    return "'" + value if value.startswith(_FORMULA_PREFIXES) else value
+
+
 @router.get("/export.csv", response_class=Response)
 def export_clients(db: Session = Depends(get_db)):
     out = io.StringIO()
@@ -81,11 +89,11 @@ def export_clients(db: Session = Depends(get_db)):
             [
                 c["id"],
                 c["person_type"],
-                c["name"],
+                _cell(c["name"]),
                 c["document"],
-                c["email"],
-                c["phone"],
-                c["plan"] or "",
+                _cell(c["email"]),
+                _cell(c["phone"]),
+                _cell(c["plan"] or ""),
                 "sim" if c["active"] else "não",
             ]
         )

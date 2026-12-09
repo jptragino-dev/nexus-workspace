@@ -7,6 +7,8 @@ Só age em banco vazio; não execute em um banco de produção.
 import random
 from datetime import date
 
+from sqlalchemy import select
+
 from .billing import add_months
 from .bootstrap import upgrade_db
 from .catalog import PLANS
@@ -61,8 +63,14 @@ def run() -> None:
     upgrade_db()
 
     with SessionLocal() as db, db.begin():
-        if not db.query(User).count():
-            db.add_all(User(email=e, name=n, role=r, password_hash=hash_password(p)) for e, n, r, p in DEMO_USERS)
+        # Cria cada usuário de demonstração que faltar, mesmo que ADMIN_EMAIL já tenha criado outro usuário:
+        # a tela de login exibe estas credenciais quando DEMO_MODE=true.
+        existing = set(db.scalars(select(User.email)))
+        db.add_all(
+            User(email=e, name=n, role=r, password_hash=hash_password(p))
+            for e, n, r, p in DEMO_USERS
+            if e not in existing
+        )
         if db.query(Client).count():
             print("Banco já possui clientes. Nenhum dado foi alterado.")
             return

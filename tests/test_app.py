@@ -101,6 +101,13 @@ def test_export_csv(api, client_id):
     assert "Ana Lima" in r.text
 
 
+def test_export_csv_neutralizes_formulas(api):
+    body = {"person_type": "PJ", "name": '=HYPERLINK("http://x","y")', "document": VALID_CNPJ, "phone": "+55 11"}
+    assert api.post("/clients", json=body).status_code == 201
+    text = api.get("/clients/export.csv").text
+    assert "'=HYPERLINK" in text and "'+55 11" in text
+
+
 # --- Contratos e cobranças --------------------------------------------------
 
 
@@ -190,6 +197,15 @@ def test_seed_populates_demo_data(anon):
     assert d["clients"]["total"] == len(seed.NAMES)
     assert d["clients"]["delinquent"] >= 1
     assert len(anon.get("/plans", headers=h).json()) == 13
+
+
+def test_seed_creates_demo_users_even_with_existing_admin(anon):
+    from app import seed
+    from tests.conftest import login
+
+    seed.run()  # o fixture já criou outros usuários (como faria ADMIN_EMAIL)
+    for email, _, _, password in seed.DEMO_USERS:
+        login(anon, email, password)
 
 
 # --- Paginação e migrations -------------------------------------------------
