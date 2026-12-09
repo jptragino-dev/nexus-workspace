@@ -8,3 +8,10 @@ __pycache__/
 !.env.example
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.vscode/
+.DS_Store
+Thumbs.db
