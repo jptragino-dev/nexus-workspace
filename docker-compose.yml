@@ -2,15 +2,28 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: connect
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-connect_dev}
-      POSTGRES_DB: connect
-    volumes: [pgdata:/var/lib/postgresql/data]
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nexus_dev}
+      POSTGRES_DB: nexus
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql+psycopg://connect:${DB_PASSWORD:-connect_dev}@db/connect
-    ports: ["8000:8000"]
-    depends_on: [db]
+      DATABASE_URL: postgresql+psycopg://nexus:${DB_PASSWORD:-nexus_dev}@db/nexus
+      SECRET_KEY: ${SECRET_KEY:-troque-esta-chave-em-producao-0123456789}
+      DEMO_MODE: ${DEMO_MODE:-true}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy  # espera o Postgres aceitar conexões
+
 volumes:
   pgdata:

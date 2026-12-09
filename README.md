@@ -1,342 +1,268 @@
-
 <div align="center">
 
 # 🚀 NEXUS WORKSPACE
 
-### Plataforma Web de Gestão Administrativa e Financeira
+### Plataforma web de gestão administrativa e financeira para coworkings
 
-**Sistema desenvolvido com Python, FastAPI e tecnologias web.**
+[![CI](https://github.com/jptragino-dev/nexus-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/jptragino-dev/nexus-workspace/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy_2-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=flat-square)](https://docs.astral.sh/ruff/)
 
-[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/HTML)
-[![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/CSS)
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript)
-[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-
-**Projeto demonstrativo | Desenvolvimento Full Stack | Portfólio**
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jptragino-dev/nexus-workspace)
 
 </div>
 
 ---
 
-## 📌 Sobre o Projeto
+## 📌 Sobre o projeto
 
-O **Nexus Workspace** é uma aplicação web de gestão administrativa e financeira, desenvolvida para centralizar informações de clientes, contratos, planos e cobranças em uma única plataforma.
+O **Nexus Workspace** centraliza a operação financeira de um coworking: cadastro de clientes (PF e PJ), planos, contratos, geração automática de cobranças mensais, registro de pagamentos e um dashboard com receita, inadimplência e próximos vencimentos.
 
-O sistema apresenta uma interface moderna, organizada e intuitiva, permitindo visualizar indicadores financeiros e acompanhar diferentes operações administrativas.
+É uma aplicação full stack: **API REST em FastAPI** com **SQLAlchemy 2.0**, **autenticação JWT com perfis de acesso**, **migrations com Alembic**, interface web em **HTML, CSS e JavaScript puro** e banco **SQLite** (desenvolvimento) ou **PostgreSQL** (Docker/produção), com 58 testes automatizados e CI rodando nos dois bancos.
 
-O projeto foi criado para aplicar conhecimentos de desenvolvimento Full Stack, integração entre front-end e back-end, modelagem de dados e construção de APIs.
-
-> ⚠️ **Aviso:** Este é um projeto demonstrativo em desenvolvimento. Todos os dados apresentados são fictícios e utilizados exclusivamente para fins educacionais e de portfólio.
+> ⚠️ Projeto de portfólio. Todos os dados exibidos são fictícios e gerados pelo script de seed.
 
 ---
 
-## 🎯 Objetivos
+## ✨ Funcionalidades
 
-- Centralizar informações administrativas.
-- Facilitar o gerenciamento de clientes.
-- Organizar planos e contratos.
-- Acompanhar cobranças e vencimentos.
-- Visualizar indicadores financeiros.
-- Identificar situações de inadimplência.
-- Desenvolver uma aplicação web com interface intuitiva.
-- Aplicar boas práticas de desenvolvimento de software.
+| Módulo | O que faz |
+|---|---|
+| **Acesso** | Login com JWT, perfis **administrador** e **operador**; desativar um usuário revoga o acesso na hora |
+| **Dashboard** | Recebido no mês e no total, valores a receber e em atraso, clientes inadimplentes, receita dos últimos 12 meses, contratos por plano e próximos vencimentos |
+| **Clientes** | Cadastro de PF/PJ com **validação real de CPF e CNPJ** (dígitos verificadores), busca por nome ou documento, ativação/inativação e exportação em CSV |
+| **Planos** | Catálogo de planos com nomes únicos; planos desativados não podem ser contratados |
+| **Contratos** | Ao criar um contrato, as cobranças mensais são geradas automaticamente; o cancelamento encerra as cobranças futuras e **mantém a dívida já vencida** |
+| **Cobranças** | Filtros por status (pendente, paga, atrasada, cancelada) e paginação; o pagamento exige **valor exato** e **ID de transação único**, o que impede baixa em duplicidade |
+
+### Perfis de acesso
+
+| Ação | Operador | Administrador |
+|---|:-:|:-:|
+| Ver dashboard, clientes e cobranças | ✅ | ✅ |
+| Cadastrar clientes e contratos, registrar pagamentos | ✅ | ✅ |
+| Criar planos, inativar clientes, cancelar contratos | ❌ | ✅ |
+| Cadastrar usuários | ❌ | ✅ |
 
 ---
 
-## 🖥️ Demonstração do Sistema
+## 🖥️ Demonstração
 
-### 📊 1. Dashboard Administrativo
-
-O dashboard oferece uma visão geral dos principais indicadores da plataforma.
-
-**Informações apresentadas:**
-
-- Valores recebidos no mês.
-- Quantidade de clientes ativos.
-- Valores a receber.
-- Total de pagamentos em atraso.
-- Quantidade de clientes inadimplentes.
-- Gráfico de receitas mensais.
-- Distribuição de contratos por plano.
-- Próximos vencimentos.
-
+### 📊 Dashboard
 ![Dashboard Administrativo](screenshots/dashboard.png)
 
----
-
-### 👥 2. Gestão de Clientes
-
-A plataforma disponibiliza uma interface para cadastro, consulta e gerenciamento de clientes.
-
-**Funcionalidades apresentadas:**
-
-- Cadastro de pessoas físicas e jurídicas.
-- Campos para CPF ou CNPJ.
-- Cadastro de nome ou razão social.
-- Registro de e-mail.
-- Associação de planos.
-- Busca de clientes por nome.
-- Visualização da situação cadastral.
-- Ações para ativar e inativar clientes.
-- Identificação de situações de atraso.
-
+### 👥 Clientes
 ![Gestão de Clientes](screenshots/clientes.png)
 
----
-
-### 💳 3. Gestão de Cobranças
-
-O módulo de cobranças permite acompanhar informações financeiras relacionadas aos clientes e seus respectivos planos.
-
-**Informações disponíveis:**
-
-- Nome do cliente.
-- Plano contratado.
-- Data de vencimento.
-- Valor da cobrança.
-- Situação do pagamento.
-- Histórico de cobranças.
-
+### 💳 Cobranças
 ![Gestão de Cobranças](screenshots/cobrancas.png)
 
 ---
 
-### 💻 4. Ambiente de Desenvolvimento
-
-O Nexus Workspace utiliza uma arquitetura que integra uma interface web ao back-end desenvolvido em Python.
-
-A imagem demonstra o ambiente de desenvolvimento no Visual Studio Code, com a aplicação em execução local e registros de requisições HTTP.
-
-![Ambiente de Desenvolvimento](screenshots/desenvolvimento.png)
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-| Tecnologia | Utilização |
-|------------|------------|
-| 🐍 Python | Linguagem principal do back-end |
-| ⚡ FastAPI | Desenvolvimento da API |
-| 🌐 HTML5 | Estrutura da interface |
-| 🎨 CSS3 | Estilização e responsividade |
-| 💛 JavaScript | Interatividade e comunicação com a API |
-| 🗄️ SQLite | Armazenamento de dados |
-| 🐳 Docker | Configuração de ambiente em contêineres |
-| 🧪 Pytest | Testes automatizados |
-| 🔧 Git | Controle de versões |
-| 🐙 GitHub | Hospedagem do código-fonte |
-
----
-
-## 🏗️ Arquitetura do Projeto
-
-A aplicação é organizada em componentes responsáveis pela interface, processamento das requisições e persistência dos dados.
-
-**Front-end**
-
-Desenvolvido com HTML, CSS e JavaScript, responsável pela apresentação dos dados e interação com o usuário.
-
-**Back-end**
-
-Desenvolvido com Python e FastAPI, responsável pelo processamento das requisições e pela disponibilização dos endpoints da aplicação.
-
-**Banco de Dados**
-
-Estrutura de persistência baseada em SQLite para armazenamento das informações utilizadas pelo sistema.
-
-**Integração**
-
-A comunicação entre a interface e o back-end ocorre por meio de requisições HTTP.
-
----
-
-## 📂 Estrutura de Arquivos
+## 🏗️ Arquitetura
 
 ```text
 nexus-workspace/
-│
 ├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── db.py
-│   ├── models.py
-│   ├── seed.py
-│   ├── validators.py
-│   ├── atualizar_precos.py
-│   │
-│   └── static/
-│       └── index.html
-│
-├── screenshots/
-│   ├── dashboard.png
-│   ├── clientes.png
-│   ├── cobrancas.png
-│   └── desenvolvimento.png
-│
-├── tests/
-│   ├── __init__.py
-│   └── test_app.py
-│
+│   ├── main.py            # cria a aplicação, registra os routers e serve o front-end
+│   ├── config.py          # configuração via variáveis de ambiente
+│   ├── bootstrap.py       # inicialização: migrations, admin inicial, modo demo
+│   ├── security.py        # hash de senha (scrypt) e tokens JWT
+│   ├── auth.py            # dependências de autenticação e autorização
+│   ├── pagination.py      # paginação limit/offset com X-Total-Count
+│   ├── db.py              # engine e sessão do SQLAlchemy
+│   ├── models.py          # modelos ORM
+│   ├── schemas.py         # validação de entrada (Pydantic)
+│   ├── billing.py         # regras de cobrança, sem dependência de HTTP
+│   ├── validators.py      # validação de CPF/CNPJ
+│   ├── catalog.py         # tabela de planos (fonte única para seed e sincronização)
+│   ├── seed.py            # popula o banco com dados fictícios
+│   ├── sync_plans.py      # sincroniza os planos do banco com o catálogo
+│   ├── migrations/        # Alembic (versionamento do schema)
+│   ├── routers/           # um módulo por recurso da API
+│   │   ├── auth.py  plans.py  clients.py  contracts.py  charges.py  dashboard.py
+│   └── static/index.html  # interface web (SPA em JavaScript puro)
+├── tests/                 # pytest: regras puras + fluxos via API
+├── .github/workflows/     # CI: lint, testes (SQLite e PostgreSQL) e build Docker
 ├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── .gitignore
-└── README.md
+├── docker-compose.yml     # API + PostgreSQL 16
+└── render.yaml            # deploy com um clique (API + PostgreSQL)
+```
+
+As rotas cuidam só da camada HTTP. As regras de negócio que não dependem de requisição (cálculo de vencimentos, status de atraso) ficam em `billing.py` e são testadas de forma isolada.
+
+### Modelo de dados
+
+```mermaid
+erDiagram
+    CLIENT ||--o{ CONTRACT : assina
+    PLAN ||--o{ CONTRACT : define
+    CONTRACT ||--|{ CHARGE : gera
+    CHARGE ||--o| PAYMENT : "quitada por"
+
+    CLIENT {
+        int id PK
+        string person_type "PF | PJ"
+        string document UK "CPF/CNPJ só dígitos"
+        string name
+        bool active
+    }
+    PLAN {
+        int id PK
+        string name UK
+        decimal price
+        bool active
+    }
+    CONTRACT {
+        int id PK
+        decimal price "preço congelado na contratação"
+        date start_date
+        int due_day "1 a 28"
+        string status "active | ended | cancelled"
+    }
+    CHARGE {
+        int id PK
+        date due_date
+        decimal amount
+        string status "pending | paid | cancelled"
+    }
+    USER {
+        int id PK
+        string email UK
+        string role "admin | operator"
+        string password_hash "scrypt"
+        bool active
+    }
+    PAYMENT {
+        int id PK
+        string transaction_id UK
+        string method
+        decimal amount
+        date paid_at
+    }
 ```
 
 ---
 
-## ⚙️ Como Executar o Projeto
+## 🧠 Decisões técnicas
 
-### 1. Pré-requisitos
-
-É necessário ter instalado:
-
-- Python 3
-- Git
-- Um navegador web
-- Docker (opcional)
-
-### 2. Clonar o Repositório
-
-```bash
-git clone https://github.com/jptragino-dev/nexus-workspace.git
-```
-
-### 3. Acessar a Pasta
-
-```bash
-cd nexus-workspace
-```
-
-### 4. Criar o Ambiente Virtual
-
-```bash
-python -m venv .venv
-```
-
-### 5. Ativar o Ambiente Virtual
-
-No Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-### 6. Instalar as Dependências
-
-```bash
-pip install -r requirements.txt
-```
-
-### 7. Inicializar a Aplicação
-
-```bash
-uvicorn app.main:app --reload --port 8001
-```
-
-> O comando acima pressupõe que a instância FastAPI esteja definida como `app` em `app/main.py`. Confirme essa configuração antes de executar.
-
-### 8. Acessar o Sistema
-
-Abra o navegador e acesse:
-
-```text
-http://localhost:8001
-```
-
-A documentação interativa da API, quando habilitada, pode ser acessada em:
-
-```text
-http://localhost:8001/docs
-```
+- **Dinheiro em `Decimal`/`Numeric(10,2)`**, nunca `float`, para não ter erros de arredondamento.
+- **"Atrasada" é um status derivado, não gravado.** Uma cobrança `pending` com vencimento passado é exibida como `overdue`. Assim nenhum job precisa atualizar status todo dia. A mesma regra existe em Python (`charge_status`) e em SQL (`status_filter`), para filtrar direto no banco.
+- **Idempotência no pagamento.** `transaction_id` e `charge_id` são únicos em `payments`, então reenviar o mesmo PIX nunca gera baixa em dobro: o banco garante, não só a aplicação.
+- **Preço congelado no contrato.** Reajustar um plano não altera contratos existentes.
+- **Vencimentos em meses curtos.** O dia de vencimento é limitado a 1–28 e `add_months` ajusta para o último dia do mês quando necessário (testado com fevereiro e ano bissexto).
+- **Senhas com scrypt** (biblioteca padrão, salt aleatório, comparação em tempo constante). O login responde igual e no mesmo tempo para e-mail inexistente e senha errada, então não dá para descobrir quais contas existem.
+- **Token valida o usuário no banco a cada requisição.** Um usuário desativado perde o acesso imediatamente, sem esperar o token expirar.
+- **Schema versionado com Alembic.** As migrations rodam sozinhas na inicialização, e um teste falha se `models.py` mudar sem a migration correspondente (`alembic check`).
+- **Sem N+1.** As listagens usam `selectinload`/`joinedload`, e o dashboard calcula os indicadores com agregações SQL (`SUM`, `COUNT DISTINCT`, `GROUP BY`) em vez de carregar tabelas inteiras.
 
 ---
 
-## 🐳 Docker
+## 🔌 Endpoints
 
-O repositório também possui arquivos de configuração para execução em contêineres.
+A documentação interativa (Swagger) fica em **`/docs`**. Use o botão **Authorize** com e-mail e senha. Todas as rotas exigem token, exceto `/auth/login`, `/health` e `/config`; as marcadas com 🔒 são só para administradores.
 
-Para iniciar os serviços definidos no Docker Compose:
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/auth/login` | Login (form `username` + `password`) → token JWT |
+| `GET` | `/auth/me` | Usuário autenticado |
+| `POST` | `/auth/users` 🔒 | Cadastra usuário |
+| `GET` | `/dashboard` | Indicadores financeiros agregados |
+| `GET` / `POST` | `/plans` | Lista planos ativos / cria plano 🔒 |
+| `GET` / `POST` | `/clients` | Lista (`?q=`, `?active=`, `?limit=`, `?offset=`) / cadastra cliente |
+| `PATCH` | `/clients/{id}/active?active=` 🔒 | Ativa ou inativa cliente |
+| `GET` | `/clients/export.csv` | Exporta clientes em CSV |
+| `POST` | `/contracts` | Cria contrato e gera as cobranças |
+| `POST` | `/contracts/{id}/cancel` 🔒 | Cancela contrato e cobranças futuras |
+| `GET` | `/charges?status=` | Lista cobranças (`pending`, `paid`, `overdue`, `cancelled`), paginável |
+| `POST` | `/charges/{id}/payments` | Registra pagamento |
+| `GET` | `/health`, `/config` | Health check e configuração pública (sem login) |
+
+---
+
+## ⚙️ Como executar
+
+### Credenciais de demonstração
+
+Com `DEMO_MODE=true` (padrão no Docker e no Render) ou depois de rodar o seed, existem dois usuários fictícios, também acessíveis por atalhos na tela de login:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | `admin@nexus.dev` | `admin123` |
+| Operador | `operador@nexus.dev` | `operador123` |
+
+### Com Docker (API + PostgreSQL)
 
 ```bash
 docker compose up --build
 ```
 
-A porta de acesso dependerá da configuração do arquivo `docker-compose.yml`.
+Acesse **http://localhost:8000** (interface) e **http://localhost:8000/docs** (API). As migrations e os dados de demonstração são aplicados automaticamente.
 
----
+### Localmente (SQLite)
 
-## 🧪 Testes
-
-O projeto possui uma estrutura de testes automatizados.
-
-Para executar os testes com Pytest, caso esteja instalado:
+Requer Python 3.12 ou superior.
 
 ```bash
-python -m pytest
+git clone https://github.com/jptragino-dev/nexus-workspace.git
+cd nexus-workspace
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+python -m app.seed              # aplica as migrations e cria dados e usuários fictícios
+uvicorn app.main:app --reload
 ```
 
-Os testes estão organizados no diretório:
+### Deploy (Render)
 
-```text
-tests/
+O botão **Deploy to Render** no topo usa o [`render.yaml`](render.yaml) para criar a API e um PostgreSQL gratuitos, gerar a `SECRET_KEY` e ligar o modo demonstração.
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./NexusWorkspace.db` | Aceita `postgres://`, `postgresql://` ou `postgresql+psycopg://` |
+| `SECRET_KEY` | aleatória a cada início | Chave de assinatura dos tokens. **Defina em produção** |
+| `TOKEN_TTL_MINUTES` | `480` | Validade do token |
+| `DEMO_MODE` | `false` | Popula o banco vazio e mostra as credenciais de demonstração no login |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | vazio | Cria este administrador na inicialização se não houver usuários |
+
+Veja [`.env.example`](.env.example).
+
+### Migrations
+
+```bash
+alembic revision --autogenerate -m "descrição"   # após alterar app/models.py
+alembic upgrade head                              # aplicado automaticamente ao iniciar a API
 ```
+
+### Testes e qualidade
+
+```bash
+pytest --cov          # 58 testes, ~98% de cobertura
+ruff check . && ruff format --check .
+```
+
+O CI (GitHub Actions) roda o lint, executa a suíte contra **SQLite e PostgreSQL** e valida o build da imagem Docker a cada push.
 
 ---
 
-## 🔐 Segurança e Dados
+## 🛣️ Próximos passos
 
-O Nexus Workspace é um projeto demonstrativo.
-
-Por esse motivo:
-
-- Os dados apresentados nas imagens são fictícios.
-- Bancos de dados locais não são incluídos no repositório.
-- Arquivos de ambiente e informações sensíveis devem permanecer fora do controle de versão.
-- A utilização em produção exige validação adicional de segurança, autenticação e infraestrutura.
-
----
-
-## 🚀 Melhorias Futuras
-
-Entre as possibilidades de evolução do projeto estão:
-
-- [ ] Autenticação e controle de acesso.
-- [ ] Diferentes níveis de permissão.
-- [ ] Relatórios financeiros.
-- [ ] Exportação de dados.
-- [ ] Notificações de vencimento.
-- [ ] Integração com serviços de pagamento.
-- [ ] Ampliação dos testes automatizados.
-- [ ] Implantação em ambiente de produção.
-- [ ] Melhorias de acessibilidade e responsividade.
+- [ ] Tela de gestão de usuários na interface
+- [ ] Limite de tentativas de login (rate limiting)
+- [ ] Notificação de vencimentos próximos por e-mail
+- [ ] Integração com gateway de pagamento (webhook de PIX)
+- [ ] Auditoria (quem registrou cada pagamento)
 
 ---
 
 ## 👨‍💻 Desenvolvedor
 
-**João Pedro Moreira**
-
-Estudante de Análise e Desenvolvimento de Sistemas (ADS).
-
-Desenvolvedor em formação, com interesse em desenvolvimento Full Stack, automação de processos e construção de soluções web.
+**João Pedro Moreira**, estudante de Análise e Desenvolvimento de Sistemas (ADS), com interesse em desenvolvimento full stack, automação de processos e construção de soluções web.
 
 **GitHub:** [@jptragino-dev](https://github.com/jptragino-dev)
-
-**Repositório:** [Nexus Workspace](https://github.com/jptragino-dev/nexus-workspace)
-
----
-
-<div align="center">
-
-### ⭐ NEXUS WORKSPACE
-
-**Transformando conhecimentos em soluções práticas.**
-
-Projeto desenvolvido para fins educacionais, aprendizado e portfólio profissional.
-
-</div>
