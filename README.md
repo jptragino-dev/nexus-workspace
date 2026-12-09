@@ -12,6 +12,11 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=flat-square)](https://docs.astral.sh/ruff/)
 
+### 🌐 [Ver demo online](https://nexus-workspace-4l8r.onrender.com) · [Documentação da API](https://nexus-workspace-4l8r.onrender.com/docs)
+
+Login de demonstração: `admin@nexus.dev` / `admin123` (administrador) ou `operador@nexus.dev` / `operador123` (operador)<br>
+<sub>Hospedada no plano gratuito do Render: o primeiro acesso pode levar até 1 minuto enquanto o servidor acorda.</sub>
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jptragino-dev/nexus-workspace)
 
 </div>
@@ -22,7 +27,7 @@
 
 O **Nexus Workspace** centraliza a operação financeira de um coworking: cadastro de clientes (PF e PJ), planos, contratos, geração automática de cobranças mensais, registro de pagamentos e um dashboard com receita, inadimplência e próximos vencimentos.
 
-É uma aplicação full stack: **API REST em FastAPI** com **SQLAlchemy 2.0**, **autenticação JWT com perfis de acesso**, **migrations com Alembic**, interface web em **HTML, CSS e JavaScript puro** e banco **SQLite** (desenvolvimento) ou **PostgreSQL** (Docker/produção), com 58 testes automatizados e CI rodando nos dois bancos.
+É uma aplicação full stack: **API REST em FastAPI** com **SQLAlchemy 2.0**, **autenticação JWT com perfis de acesso**, **migrations com Alembic**, interface web em **HTML, CSS e JavaScript puro** e banco **SQLite** (desenvolvimento) ou **PostgreSQL** (Docker/produção), com 60 testes automatizados e CI rodando nos dois bancos.
 
 > ⚠️ Projeto de portfólio. Todos os dados exibidos são fictícios e gerados pelo script de seed.
 
