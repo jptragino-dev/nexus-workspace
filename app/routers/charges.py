@@ -5,16 +5,18 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from ..auth import current_user
 from ..billing import charge_status, status_filter
 from ..db import get_db
 from ..models import Charge, Contract, Payment
+from ..pagination import PageParams
 from ..schemas import ChargeStatus, PaymentIn
 
-router = APIRouter(prefix="/charges", tags=["Cobranças"])
+router = APIRouter(prefix="/charges", tags=["Cobranças"], dependencies=[Depends(current_user)])
 
 
 @router.get("")
-def list_charges(status: ChargeStatus | None = None, db: Session = Depends(get_db)):
+def list_charges(page: PageParams, status: ChargeStatus | None = None, db: Session = Depends(get_db)):
     today = date.today()
     stmt = (
         select(Charge)
@@ -32,7 +34,7 @@ def list_charges(status: ChargeStatus | None = None, db: Session = Depends(get_d
             "amount": float(ch.amount),
             "status": charge_status(ch, today),
         }
-        for ch in db.scalars(stmt)
+        for ch in page.scalars(db, stmt)
     ]
 
 

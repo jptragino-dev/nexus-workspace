@@ -177,12 +177,45 @@ def test_health(api):
     assert api.get("/health").json() == {"status": "ok"}
 
 
-def test_seed_populates_demo_data(api):
+def test_seed_populates_demo_data(anon):
     from app import seed
+    from tests.conftest import login, reset_database
 
+    reset_database()  # banco sem usuários: o seed cria os de demonstração
     seed.run()
     seed.run()  # idempotente
-    d = api.get("/dashboard").json()
+    email, _, _, password = seed.DEMO_USERS[0]
+    h = login(anon, email, password)
+    d = anon.get("/dashboard", headers=h).json()
     assert d["clients"]["total"] == len(seed.NAMES)
     assert d["clients"]["delinquent"] >= 1
-    assert len(api.get("/plans").json()) == 13
+    assert len(anon.get("/plans", headers=h).json()) == 13
+
+
+# --- Paginação e migrations -------------------------------------------------
+
+
+def test_pagination_is_optional_and_reports_total(api, make_contract):
+    make_contract(date(2026, 1, 1), months=5)
+    full = api.get("/charges")
+    assert len(full.json()) == 5 and full.headers["x-total-count"] == "5"
+    page = api.get("/charges?limit=2&offset=2")
+    assert [c["id"] for c in page.json()] == [c["id"] for c in full.json()[2:4]]
+    assert page.headers["x-total-count"] == "5"
+    assert api.get("/clients?limit=0").status_code == 422
+
+
+def test_client_row_exposes_active_contract(api, make_contract):
+    k = make_contract(date.today())
+    assert api.get("/clients").json()[0]["contract_id"] == k["id"]
+    api.post(f"/contracts/{k['id']}/cancel")
+    assert api.get("/clients").json()[0]["contract_id"] is None
+
+
+def test_migrations_match_models(anon):
+    """Falha se alguém alterar models.py sem gerar a migration correspondente."""
+    from alembic import command
+
+    from app.bootstrap import alembic_config
+
+    command.check(alembic_config())

@@ -347,6 +347,94 @@ nav button:focus-visible,
     margin-bottom: 20px;
 }
 
+/* USUÁRIO / LOGIN */
+
+.user-box {
+    margin-top: 40px;
+    padding: 14px;
+    border-radius: 10px;
+    background: #1d3a60;
+    font-size: 13px;
+}
+
+.user-box b {
+    display: block;
+}
+
+.user-box span {
+    color: #93c5fd;
+    font-size: 12px;
+}
+
+nav .user-box button {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #24456e;
+    text-align: center;
+}
+
+#login {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #152b4a, #2563eb);
+    padding: 20px;
+}
+
+#login[hidden] {
+    display: none;
+}
+
+#login form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    width: min(380px, 100%);
+    background: var(--card);
+    padding: 32px;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+}
+
+#login h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+#login p {
+    margin: 0;
+    color: var(--mute);
+}
+
+#login-msg {
+    color: var(--bad);
+    font-weight: 700;
+    min-height: 20px;
+}
+
+.demo-creds {
+    font-size: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #1e40af;
+}
+
+.demo-creds button {
+    font: inherit;
+    font-weight: 800;
+    color: var(--brand);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
 /* RESPONSIVIDADE */
 
 @media (max-width: 900px) {
@@ -412,7 +500,44 @@ nav button:focus-visible,
     <button data-v="charges">
         Cobranças
     </button>
+
+    <div class="user-box" id="user-box" hidden>
+        <b id="user-name"></b>
+        <span id="user-role"></span>
+        <button id="logout" type="button">Sair</button>
+    </div>
 </nav>
+
+<div id="login" hidden>
+    <form id="login-form">
+        <div>
+            <h1>NEXUS WORKSPACE</h1>
+            <p>Entre para acessar o painel.</p>
+        </div>
+
+        <label>
+            E-mail
+            <input name="username" type="email" autocomplete="username" required>
+        </label>
+
+        <label>
+            Senha
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+
+        <div id="login-msg" role="alert"></div>
+
+        <button class="btn">Entrar</button>
+
+        <div class="demo-creds" id="demo-creds" hidden>
+            Demonstração:
+            <button type="button" data-demo="admin@nexus.dev|admin123">administrador</button>
+            ou
+            <button type="button" data-demo="operador@nexus.dev|operador123">operador</button>
+            (dados fictícios)
+        </div>
+    </form>
+</div>
 
 <main>
     <div class="demo-note">
@@ -469,9 +594,30 @@ const label = {
     cancelled: 'Cancelada'
 };
 
-async function api(p, o) {
-    const r = await fetch(p, o);
+/* AUTENTICAÇÃO */
+
+const TOKEN_KEY = 'nexus_token';
+let me = null;
+
+const isAdmin = () => me?.role === 'admin';
+
+class AuthError extends Error {}
+
+async function api(p, o = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = {...(o.headers || {})};
+
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const r = await fetch(p, {...o, headers});
     const j = await r.json().catch(() => ({}));
+
+    if (r.status === 401) {
+        logout('Sua sessão expirou. Entre novamente.');
+        throw new AuthError('Sessão expirada');
+    }
 
     if (!r.ok) {
         throw new Error(
@@ -491,6 +637,69 @@ function say(t, bad = false) {
         ? 'var(--bad)'
         : 'var(--ok)';
 }
+
+function fail(err) {
+    if (!(err instanceof AuthError)) {
+        say(err.message, true);
+    }
+}
+
+function showLogin(message = '') {
+    $('#login').hidden = false;
+    $('#login-msg').textContent = message;
+    $('#login-form [name=username]').focus();
+}
+
+function logout(message = '') {
+    localStorage.removeItem(TOKEN_KEY);
+    me = null;
+    $('#user-box').hidden = true;
+    $('#view').innerHTML = '';
+    say('');
+    showLogin(message);
+}
+
+function setUser(user) {
+    me = user;
+    $('#user-name').textContent = user.name;
+    $('#user-role').textContent = user.role === 'admin' ? 'Administrador' : 'Operador';
+    $('#user-box').hidden = false;
+    $('#login').hidden = true;
+}
+
+$('#login-form').onsubmit = async e => {
+    e.preventDefault();
+    $('#login-msg').textContent = '';
+
+    const r = await fetch('/auth/login', {
+        method: 'POST',
+        body: new URLSearchParams(new FormData(e.target))
+    });
+    const j = await r.json().catch(() => ({}));
+
+    if (!r.ok) {
+        $('#login-msg').textContent = typeof j.detail === 'string'
+            ? j.detail
+            : 'Não foi possível entrar.';
+        return;
+    }
+
+    localStorage.setItem(TOKEN_KEY, j.access_token);
+    e.target.reset();
+    setUser(j.user);
+    go('dash');
+};
+
+document.querySelectorAll('[data-demo]').forEach(b => {
+    b.onclick = () => {
+        const [email, password] = b.dataset.demo.split('|');
+        $('#login-form [name=username]').value = email;
+        $('#login-form [name=password]').value = password;
+        $('#login-form').requestSubmit();
+    };
+});
+
+$('#logout').onclick = () => logout();
 
 /* DASHBOARD */
 
@@ -728,13 +937,32 @@ async function clients(q = '') {
                             </td>
 
                             <td>
-                                <button
-                                    class="btn ghost"
-                                    data-t="${c.id}"
-                                    data-a="${c.active}"
-                                >
-                                    ${c.active ? 'Inativar' : 'Reativar'}
-                                </button>
+                                ${
+                                    isAdmin()
+                                        ? `
+                                            <button
+                                                class="btn ghost"
+                                                data-t="${c.id}"
+                                                data-a="${c.active}"
+                                            >
+                                                ${c.active ? 'Inativar' : 'Reativar'}
+                                            </button>
+                                            ${
+                                                c.contract_id
+                                                    ? `
+                                                        <button
+                                                            class="btn ghost"
+                                                            data-k="${c.contract_id}"
+                                                            data-n="${esc(c.name)}"
+                                                        >
+                                                            Cancelar contrato
+                                                        </button>
+                                                    `
+                                                    : ''
+                                            }
+                                        `
+                                        : '<span class="empty">—</span>'
+                                }
                             </td>
                         </tr>
                     `).join('')
@@ -762,7 +990,26 @@ async function clients(q = '') {
 
                 await clients(q);
             } catch (err) {
-                say(err.message, true);
+                fail(err);
+            }
+        };
+    });
+
+    document.querySelectorAll('[data-k]').forEach(b => {
+        b.onclick = async () => {
+            const ok = confirm(
+                `Cancelar o contrato de ${b.dataset.n}? ` +
+                'As cobranças futuras serão canceladas; as já vencidas continuam em aberto.'
+            );
+
+            if (!ok) return;
+
+            try {
+                const r = await api(`/contracts/${b.dataset.k}/cancel`, {method: 'POST'});
+                await clients(q);
+                say(`Contrato cancelado (${r.charges_cancelled} cobranças futuras canceladas).`);
+            } catch (err) {
+                fail(err);
             }
         };
     });
@@ -806,7 +1053,7 @@ async function clients(q = '') {
             say('Cliente cadastrado com sucesso.');
 
         } catch (err) {
-            say(err.message, true);
+            fail(err);
         }
     };
 }
@@ -905,7 +1152,7 @@ async function charges() {
                 say('Pagamento registrado com sucesso.');
 
             } catch (err) {
-                say(err.message, true);
+                fail(err);
             }
         };
     });
@@ -919,21 +1166,37 @@ const views = {
     charges
 };
 
-document.querySelectorAll('nav button').forEach(b => {
-    b.onclick = () => {
-        document.querySelectorAll('nav button')
-            .forEach(x => x.removeAttribute('aria-current'));
+function go(view) {
+    document.querySelectorAll('nav button[data-v]').forEach(x => {
+        x.toggleAttribute('aria-current', x.dataset.v === view);
+    });
 
-        b.setAttribute('aria-current', 'true');
+    say('');
+    views[view]().catch(fail);
+}
 
-        say('');
-
-        views[b.dataset.v]()
-            .catch(e => say(e.message, true));
-    };
+document.querySelectorAll('nav button[data-v]').forEach(b => {
+    b.onclick = () => go(b.dataset.v);
 });
 
-dash().catch(e => say(e.message, true));
+/* INICIALIZAÇÃO */
+
+(async () => {
+    const config = await fetch('/config').then(r => r.json()).catch(() => ({}));
+    $('#demo-creds').hidden = !config.demo;
+
+    if (!localStorage.getItem(TOKEN_KEY)) {
+        showLogin();
+        return;
+    }
+
+    try {
+        setUser(await api('/auth/me'));
+        go('dash');
+    } catch (err) {
+        fail(err);
+    }
+})();
 </script>
 
 </body>

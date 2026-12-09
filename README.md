@@ -12,6 +12,8 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=flat-square)](https://docs.astral.sh/ruff/)
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jptragino-dev/nexus-workspace)
+
 </div>
 
 ---
@@ -20,7 +22,7 @@
 
 O **Nexus Workspace** centraliza a operação financeira de um coworking: cadastro de clientes (PF e PJ), planos, contratos, geração automática de cobranças mensais, registro de pagamentos e um dashboard com receita, inadimplência e próximos vencimentos.
 
-É uma aplicação full stack: **API REST em FastAPI** com **SQLAlchemy 2.0**, interface web em **HTML, CSS e JavaScript puro**, banco **SQLite** (desenvolvimento) ou **PostgreSQL** (Docker), com testes automatizados e CI rodando nos dois bancos.
+É uma aplicação full stack: **API REST em FastAPI** com **SQLAlchemy 2.0**, **autenticação JWT com perfis de acesso**, **migrations com Alembic**, interface web em **HTML, CSS e JavaScript puro** e banco **SQLite** (desenvolvimento) ou **PostgreSQL** (Docker/produção), com 58 testes automatizados e CI rodando nos dois bancos.
 
 > ⚠️ Projeto de portfólio. Todos os dados exibidos são fictícios e gerados pelo script de seed.
 
@@ -30,11 +32,21 @@ O **Nexus Workspace** centraliza a operação financeira de um coworking: cadast
 
 | Módulo | O que faz |
 |---|---|
+| **Acesso** | Login com JWT, perfis **administrador** e **operador**; desativar um usuário revoga o acesso na hora |
 | **Dashboard** | Recebido no mês e no total, valores a receber e em atraso, clientes inadimplentes, receita dos últimos 12 meses, contratos por plano e próximos vencimentos |
 | **Clientes** | Cadastro de PF/PJ com **validação real de CPF e CNPJ** (dígitos verificadores), busca por nome ou documento, ativação/inativação e exportação em CSV |
 | **Planos** | Catálogo de planos com nomes únicos; planos desativados não podem ser contratados |
 | **Contratos** | Ao criar um contrato, as cobranças mensais são geradas automaticamente; o cancelamento encerra as cobranças futuras e **mantém a dívida já vencida** |
-| **Cobranças** | Filtros por status (pendente, paga, atrasada, cancelada); o pagamento exige **valor exato** e **ID de transação único**, o que impede baixa em duplicidade |
+| **Cobranças** | Filtros por status (pendente, paga, atrasada, cancelada) e paginação; o pagamento exige **valor exato** e **ID de transação único**, o que impede baixa em duplicidade |
+
+### Perfis de acesso
+
+| Ação | Operador | Administrador |
+|---|:-:|:-:|
+| Ver dashboard, clientes e cobranças | ✅ | ✅ |
+| Cadastrar clientes e contratos, registrar pagamentos | ✅ | ✅ |
+| Criar planos, inativar clientes, cancelar contratos | ❌ | ✅ |
+| Cadastrar usuários | ❌ | ✅ |
 
 ---
 
@@ -57,7 +69,12 @@ O **Nexus Workspace** centraliza a operação financeira de um coworking: cadast
 nexus-workspace/
 ├── app/
 │   ├── main.py            # cria a aplicação, registra os routers e serve o front-end
-│   ├── db.py              # engine e sessão do SQLAlchemy (DATABASE_URL configurável)
+│   ├── config.py          # configuração via variáveis de ambiente
+│   ├── bootstrap.py       # inicialização: migrations, admin inicial, modo demo
+│   ├── security.py        # hash de senha (scrypt) e tokens JWT
+│   ├── auth.py            # dependências de autenticação e autorização
+│   ├── pagination.py      # paginação limit/offset com X-Total-Count
+│   ├── db.py              # engine e sessão do SQLAlchemy
 │   ├── models.py          # modelos ORM
 │   ├── schemas.py         # validação de entrada (Pydantic)
 │   ├── billing.py         # regras de cobrança, sem dependência de HTTP
@@ -65,13 +82,15 @@ nexus-workspace/
 │   ├── catalog.py         # tabela de planos (fonte única para seed e sincronização)
 │   ├── seed.py            # popula o banco com dados fictícios
 │   ├── sync_plans.py      # sincroniza os planos do banco com o catálogo
+│   ├── migrations/        # Alembic (versionamento do schema)
 │   ├── routers/           # um módulo por recurso da API
-│   │   ├── plans.py  clients.py  contracts.py  charges.py  dashboard.py
+│   │   ├── auth.py  plans.py  clients.py  contracts.py  charges.py  dashboard.py
 │   └── static/index.html  # interface web (SPA em JavaScript puro)
 ├── tests/                 # pytest: regras puras + fluxos via API
 ├── .github/workflows/     # CI: lint, testes (SQLite e PostgreSQL) e build Docker
 ├── Dockerfile
-└── docker-compose.yml     # API + PostgreSQL 16
+├── docker-compose.yml     # API + PostgreSQL 16
+└── render.yaml            # deploy com um clique (API + PostgreSQL)
 ```
 
 As rotas cuidam só da camada HTTP. As regras de negócio que não dependem de requisição (cálculo de vencimentos, status de atraso) ficam em `billing.py` e são testadas de forma isolada.
@@ -111,6 +130,13 @@ erDiagram
         decimal amount
         string status "pending | paid | cancelled"
     }
+    USER {
+        int id PK
+        string email UK
+        string role "admin | operator"
+        string password_hash "scrypt"
+        bool active
+    }
     PAYMENT {
         int id PK
         string transaction_id UK
@@ -129,39 +155,53 @@ erDiagram
 - **Idempotência no pagamento.** `transaction_id` e `charge_id` são únicos em `payments`, então reenviar o mesmo PIX nunca gera baixa em dobro: o banco garante, não só a aplicação.
 - **Preço congelado no contrato.** Reajustar um plano não altera contratos existentes.
 - **Vencimentos em meses curtos.** O dia de vencimento é limitado a 1–28 e `add_months` ajusta para o último dia do mês quando necessário (testado com fevereiro e ano bissexto).
+- **Senhas com scrypt** (biblioteca padrão, salt aleatório, comparação em tempo constante). O login responde igual e no mesmo tempo para e-mail inexistente e senha errada, então não dá para descobrir quais contas existem.
+- **Token valida o usuário no banco a cada requisição.** Um usuário desativado perde o acesso imediatamente, sem esperar o token expirar.
+- **Schema versionado com Alembic.** As migrations rodam sozinhas na inicialização, e um teste falha se `models.py` mudar sem a migration correspondente (`alembic check`).
 - **Sem N+1.** As listagens usam `selectinload`/`joinedload`, e o dashboard calcula os indicadores com agregações SQL (`SUM`, `COUNT DISTINCT`, `GROUP BY`) em vez de carregar tabelas inteiras.
 
 ---
 
 ## 🔌 Endpoints
 
-A documentação interativa (Swagger) fica em **`/docs`**.
+A documentação interativa (Swagger) fica em **`/docs`**. Use o botão **Authorize** com e-mail e senha. Todas as rotas exigem token, exceto `/auth/login`, `/health` e `/config`; as marcadas com 🔒 são só para administradores.
 
 | Método | Rota | Descrição |
 |---|---|---|
+| `POST` | `/auth/login` | Login (form `username` + `password`) → token JWT |
+| `GET` | `/auth/me` | Usuário autenticado |
+| `POST` | `/auth/users` 🔒 | Cadastra usuário |
 | `GET` | `/dashboard` | Indicadores financeiros agregados |
-| `GET` / `POST` | `/plans` | Lista planos ativos / cria plano |
-| `GET` / `POST` | `/clients` | Lista (`?q=` nome ou documento, `?active=`) / cadastra cliente |
-| `PATCH` | `/clients/{id}/active?active=` | Ativa ou inativa cliente |
+| `GET` / `POST` | `/plans` | Lista planos ativos / cria plano 🔒 |
+| `GET` / `POST` | `/clients` | Lista (`?q=`, `?active=`, `?limit=`, `?offset=`) / cadastra cliente |
+| `PATCH` | `/clients/{id}/active?active=` 🔒 | Ativa ou inativa cliente |
 | `GET` | `/clients/export.csv` | Exporta clientes em CSV |
 | `POST` | `/contracts` | Cria contrato e gera as cobranças |
-| `POST` | `/contracts/{id}/cancel` | Cancela contrato e cobranças futuras |
-| `GET` | `/charges?status=` | Lista cobranças (`pending`, `paid`, `overdue`, `cancelled`) |
+| `POST` | `/contracts/{id}/cancel` 🔒 | Cancela contrato e cobranças futuras |
+| `GET` | `/charges?status=` | Lista cobranças (`pending`, `paid`, `overdue`, `cancelled`), paginável |
 | `POST` | `/charges/{id}/payments` | Registra pagamento |
-| `GET` | `/health` | Health check |
+| `GET` | `/health`, `/config` | Health check e configuração pública (sem login) |
 
 ---
 
 ## ⚙️ Como executar
 
+### Credenciais de demonstração
+
+Com `DEMO_MODE=true` (padrão no Docker e no Render) ou depois de rodar o seed, existem dois usuários fictícios, também acessíveis por atalhos na tela de login:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | `admin@nexus.dev` | `admin123` |
+| Operador | `operador@nexus.dev` | `operador123` |
+
 ### Com Docker (API + PostgreSQL)
 
 ```bash
 docker compose up --build
-docker compose exec api python -m app.seed   # dados de demonstração
 ```
 
-Acesse **http://localhost:8000** (interface) e **http://localhost:8000/docs** (API).
+Acesse **http://localhost:8000** (interface) e **http://localhost:8000/docs** (API). As migrations e os dados de demonstração são aplicados automaticamente.
 
 ### Localmente (SQLite)
 
@@ -173,16 +213,37 @@ cd nexus-workspace
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements-dev.txt
-python -m app.seed              # cria NexusWorkspace.db com dados fictícios
+python -m app.seed              # aplica as migrations e cria dados e usuários fictícios
 uvicorn app.main:app --reload
 ```
 
-Acesse **http://localhost:8000**.
+### Deploy (Render)
+
+O botão **Deploy to Render** no topo usa o [`render.yaml`](render.yaml) para criar a API e um PostgreSQL gratuitos, gerar a `SECRET_KEY` e ligar o modo demonstração.
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./NexusWorkspace.db` | Aceita `postgres://`, `postgresql://` ou `postgresql+psycopg://` |
+| `SECRET_KEY` | aleatória a cada início | Chave de assinatura dos tokens. **Defina em produção** |
+| `TOKEN_TTL_MINUTES` | `480` | Validade do token |
+| `DEMO_MODE` | `false` | Popula o banco vazio e mostra as credenciais de demonstração no login |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | vazio | Cria este administrador na inicialização se não houver usuários |
+
+Veja [`.env.example`](.env.example).
+
+### Migrations
+
+```bash
+alembic revision --autogenerate -m "descrição"   # após alterar app/models.py
+alembic upgrade head                              # aplicado automaticamente ao iniciar a API
+```
 
 ### Testes e qualidade
 
 ```bash
-pytest --cov          # 30 testes, ~98% de cobertura
+pytest --cov          # 58 testes, ~98% de cobertura
 ruff check . && ruff format --check .
 ```
 
@@ -192,12 +253,11 @@ O CI (GitHub Actions) roda o lint, executa a suíte contra **SQLite e PostgreSQL
 
 ## 🛣️ Próximos passos
 
-- [ ] Autenticação JWT com perfis (administrador / operador)
-- [ ] Migrations com Alembic
-- [ ] Paginação nas listagens
+- [ ] Tela de gestão de usuários na interface
+- [ ] Limite de tentativas de login (rate limiting)
 - [ ] Notificação de vencimentos próximos por e-mail
 - [ ] Integração com gateway de pagamento (webhook de PIX)
-- [ ] Deploy público da demonstração
+- [ ] Auditoria (quem registrou cada pagamento)
 
 ---
 

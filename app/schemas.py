@@ -38,3 +38,10 @@ class PaymentIn(_In):
     method: Literal["pix", "boleto", "card", "transfer", "cash"]
     amount: Decimal = Field(gt=0)
     paid_at: date | None = None
+
+
+class UserIn(_In):
+    email: str = Field(min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    name: str = Field(min_length=2, max_length=120)
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["admin", "operator"] = "operator"

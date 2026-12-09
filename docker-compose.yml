@@ -17,6 +17,8 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql+psycopg://nexus:${DB_PASSWORD:-nexus_dev}@db/nexus
+      SECRET_KEY: ${SECRET_KEY:-troque-esta-chave-em-producao-0123456789}
+      DEMO_MODE: ${DEMO_MODE:-true}
     ports:
       - "8000:8000"
     depends_on:

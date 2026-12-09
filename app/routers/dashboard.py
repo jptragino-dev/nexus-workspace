@@ -4,11 +4,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session
 
+from ..auth import current_user
 from ..billing import status_filter
 from ..db import get_db
 from ..models import Charge, Client, Contract, Payment, Plan
 
-router = APIRouter(tags=["Dashboard"])
+router = APIRouter(tags=["Dashboard"], dependencies=[Depends(current_user)])
 
 
 def _money(db: Session, stmt) -> float:

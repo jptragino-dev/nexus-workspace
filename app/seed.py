@@ -8,9 +8,11 @@ import random
 from datetime import date
 
 from .billing import add_months
+from .bootstrap import upgrade_db
 from .catalog import PLANS
-from .db import Base, SessionLocal, engine
-from .models import Charge, Client, Contract, Payment, Plan
+from .db import SessionLocal
+from .models import Charge, Client, Contract, Payment, Plan, User
+from .security import hash_password
 
 NAMES = [
     "Marina Alves",
@@ -29,6 +31,12 @@ NAMES = [
 COMPANY_MARKERS = ("Ltda", "ME", "Contabilidade", "Jurídico")
 INACTIVE = {9}  # índices de clientes inativos
 LATE = {2, 6}  # índices de clientes com cobranças em atraso
+
+# Usuários de demonstração (exibidos na tela de login quando DEMO_MODE=true)
+DEMO_USERS = [
+    ("admin@nexus.dev", "Administrador Demo", "admin", "admin123"),
+    ("operador@nexus.dev", "Operador Demo", "operator", "operador123"),
+]
 
 
 def fake_cpf(rng: random.Random) -> str:
@@ -50,9 +58,11 @@ def fake_cnpj(rng: random.Random) -> str:
 def run() -> None:
     rng = random.Random(7)
     today = date.today()
-    Base.metadata.create_all(engine)
+    upgrade_db()
 
     with SessionLocal() as db, db.begin():
+        if not db.query(User).count():
+            db.add_all(User(email=e, name=n, role=r, password_hash=hash_password(p)) for e, n, r, p in DEMO_USERS)
         if db.query(Client).count():
             print("Banco já possui clientes. Nenhum dado foi alterado.")
             return

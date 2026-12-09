@@ -4,12 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from ..auth import AdminUser, current_user
 from ..billing import add_months
 from ..db import get_db
 from ..models import Charge, Client, Contract, Plan
 from ..schemas import ContractIn
 
-router = APIRouter(prefix="/contracts", tags=["Contratos"])
+router = APIRouter(prefix="/contracts", tags=["Contratos"], dependencies=[Depends(current_user)])
 
 
 @router.post("", status_code=201)
@@ -35,7 +36,7 @@ def create_contract(c: ContractIn, db: Session = Depends(get_db)):
 
 
 @router.post("/{kid}/cancel")
-def cancel_contract(kid: int, db: Session = Depends(get_db)):
+def cancel_contract(kid: int, _: AdminUser, db: Session = Depends(get_db)):
     """Cancela o contrato e as cobranças pendentes que ainda não venceram.
 
     Cobranças já vencidas continuam em aberto: são dívida existente.

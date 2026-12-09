@@ -7,13 +7,15 @@ from fastapi.responses import Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from ..auth import AdminUser, current_user
 from ..billing import charge_status
 from ..db import get_db
 from ..models import Client, Contract
+from ..pagination import PageParams
 from ..schemas import ClientIn
 from ..validators import only_digits, valid_cnpj, valid_cpf
 
-router = APIRouter(prefix="/clients", tags=["Clientes"])
+router = APIRouter(prefix="/clients", tags=["Clientes"], dependencies=[Depends(current_user)])
 
 # Carrega contratos, planos e cobranças em poucas queries (evita N+1).
 _WITH_CONTRACTS = selectinload(Client.contracts).options(selectinload(Contract.plan), selectinload(Contract.charges))
@@ -31,6 +33,7 @@ def client_row(c: Client, today: date | None = None) -> dict:
         "phone": c.phone,
         "active": c.active,
         "plan": contract.plan.name if contract else None,
+        "contract_id": contract.id if contract else None,
         "overdue_charges": overdue,
     }
 
@@ -62,10 +65,10 @@ def create_client(c: ClientIn, db: Session = Depends(get_db)):
 
 
 @router.get("")
-def list_clients(q: str = "", active: bool | None = None, db: Session = Depends(get_db)):
+def list_clients(page: PageParams, q: str = "", active: bool | None = None, db: Session = Depends(get_db)):
     """Busca por nome ou documento; filtra opcionalmente por ativos/inativos."""
     today = date.today()
-    return [client_row(c, today) for c in db.scalars(_query(q, active))]
+    return [client_row(c, today) for c in page.scalars(db, _query(q, active))]
 
 
 @router.get("/export.csv", response_class=Response)
@@ -95,7 +98,7 @@ def export_clients(db: Session = Depends(get_db)):
 
 
 @router.patch("/{cid}/active")
-def set_active(cid: int, active: bool, db: Session = Depends(get_db)):
+def set_active(cid: int, active: bool, _: AdminUser, db: Session = Depends(get_db)):
     c = db.get(Client, cid)
     if not c:
         raise HTTPException(404, "Cliente não encontrado")
